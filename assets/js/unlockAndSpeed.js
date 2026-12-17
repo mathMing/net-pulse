@@ -27,11 +27,11 @@ async function probeServiceEndpoint(service) {
 
 export async function runServiceReachability(exitCountryCode = '') {
   const services = [
-    { id: 'gemini', name: 'Google Gemini', url: 'https://gemini.google.com/', aiRestricted: true },
-    { id: 'chatgpt', name: 'ChatGPT (OpenAI)', url: 'https://chatgpt.com/', aiRestricted: true },
-    { id: 'claude', name: 'Claude (Anthropic)', url: 'https://claude.ai/', aiRestricted: true },
+    { id: 'gemini', name: 'Google Gemini', url: 'https://gemini.google.com/robots.txt', aiRestricted: true },
+    { id: 'chatgpt', name: 'ChatGPT (OpenAI)', url: 'https://chatgpt.com/robots.txt', aiRestricted: true },
+    { id: 'claude', name: 'Claude (Anthropic)', url: 'https://claude.ai/favicon.ico', aiRestricted: true },
     { id: 'youtube', name: 'YouTube', url: 'https://www.youtube.com/favicon.ico', aiRestricted: false },
-    { id: 'netflix', name: 'Netflix', url: 'https://www.netflix.com/', aiRestricted: false },
+    { id: 'netflix', name: 'Netflix', url: 'https://www.netflix.com/favicon.ico', aiRestricted: false },
     { id: 'github', name: 'GitHub', url: 'https://api.github.com', aiRestricted: false }
   ];
 
