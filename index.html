@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetPulse — 网络 IP 纯净度与稳定性诊断台</title>
+  <meta name="description" content="Pure static web diagnostics for IP purity, network stability (latency/jitter/packet loss), WebRTC & DNS leak detection, AI/streaming reachability, and edge speed testing." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M10 34h10l6-16 10 32 7-20 4 4h7' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>NetPulse</h1>
+          <p class="subtitle" data-i18n="subtitle">IP 纯净度 · 稳定性监控 · 泄露与连通诊断</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-run-all" class="btn btn-primary" type="button">
+          <span class="btn-dot"></span>
+          <span data-i18n="runAll">一键全面检测</span>
+        </button>
+        <button id="btn-export-md" class="btn btn-secondary" type="button" data-i18n="copyReport">复制报告</button>
+        <button id="btn-export-json" class="btn btn-secondary" type="button" data-i18n="exportJson">导出 JSON</button>
+        <button id="btn-lang" class="btn btn-ghost" type="button">EN / 中文</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <!-- Top Summary KPI Strip -->
+      <section class="summary-grid" aria-label="Overview">
+        <article class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiExitIp">当前出口 IP</div>
+          <div class="kpi-value mono" id="kpi-ip">—</div>
+          <div class="kpi-meta" id="kpi-geo" data-i18n="waiting">等待检测…</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiPurity">IP 纯净度评分</div>
+          <div class="kpi-value" id="kpi-purity">—</div>
+          <div class="kpi-meta" id="kpi-purity-tag">—</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiStability">网络稳定度</div>
+          <div class="kpi-value" id="kpi-stability">—</div>
+          <div class="kpi-meta mono" id="kpi-stability-meta">—</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiLeak">泄露与协议栈</div>
+          <div class="kpi-value" id="kpi-leak">—</div>
+          <div class="kpi-meta" id="kpi-leak-meta">—</div>
+        </article>
+      </section>
+
+      <!-- Module 1: IP Purity & Multi-Source GeoIP -->
+      <section class="panel" id="panel-purity">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="purityTitle">1. 网络 IP 纯净度与多源画像</h2>
+            <p class="panel-desc" data-i18n="purityDesc">聚合多源公开 GeoIP、ASN 归属、代理/机房黑名单与 Cloudflare 边缘信息，交叉比对定位一致性。</p>
+          </div>
+          <div class="panel-controls">
+            <input id="input-custom-ip" class="input mono" type="text" placeholder="留空检测本机出口，或输入 IPv4/IPv6 查询" data-i18n-placeholder="customIpPlaceholder" />
+            <button id="btn-check-purity" class="btn btn-primary" type="button" data-i18n="testPurity">检测纯净度</button>
+          </div>
+        </div>
+
+        <div class="purity-layout">
+          <div class="score-box">
+            <div class="score-ring" id="purity-ring">
+              <span class="score-number" id="purity-score-num">—</span>
+              <span class="score-unit">/ 100</span>
+            </div>
+            <div class="score-verdict" id="purity-verdict" data-i18n="notTested">尚未检测</div>
+            <ul class="signal-list" id="purity-signals"></ul>
+          </div>
+
+          <div class="purity-details">
+            <div class="kv-grid" id="purity-kv"></div>
+            <h3 class="subhead" data-i18n="sourceCompare">多源数据库定位与风控交叉比对</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colSource">数据源</th>
+                    <th data-i18n="colIp">识别 IP</th>
+                    <th data-i18n="colLocation">归属地</th>
+                    <th data-i18n="colAsn">ASN / 运营商</th>
+                    <th data-i18n="colRisk">纯净/风险标记</th>
+                  </tr>
+                </thead>
+                <tbody id="purity-sources-body">
+                  <tr><td colspan="5" class="muted" data-i18n="clickToStart">点击「检测纯净度」开始检查…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module 2: Stability & Jitter Monitor -->
+      <section class="panel" id="panel-stability">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="stabilityTitle">2. 网络稳定度实时压测</h2>
+            <p class="panel-desc" data-i18n="stabilityDesc">连续高频 HTTP 探测目标节点，统计真实往返延迟（RTT）、抖动（Jitter）、P95 延迟与超时丢包率。</p>
+          </div>
+          <div class="panel-controls">
+            <select id="select-target" class="select">
+              <option value="https://cp.cloudflare.com/generate_204">Cloudflare Edge (generate_204)</option>
+              <option value="https://www.gstatic.com/generate_204">Google Static (generate_204)</option>
+              <option value="https://dns.google/resolve?name=example.com&type=A">Google DoH</option>
+              <option value="https://api.github.com">GitHub API</option>
+              <option value="https://dns.alidns.com/resolve?name=example.com&type=A">AliDNS DoH (国内基准)</option>
+            </select>
+            <select id="select-count" class="select">
+              <option value="20">20 次探测</option>
+              <option value="40">40 次探测</option>
+              <option value="0">持续监控</option>
+            </select>
+            <select id="select-interval" class="select">
+              <option value="500">500 ms 间隔</option>
+              <option value="1000" selected>1000 ms 间隔</option>
+            </select>
+            <button id="btn-toggle-stability" class="btn btn-primary" type="button" data-i18n="startStability">开始压测</button>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-pill"><span data-i18n="metricMin">最低</span><strong class="mono" id="stat-min">—</strong></div>
+          <div class="metric-pill"><span data-i18n="metricAvg">平均</span><strong class="mono" id="stat-avg">—</strong></div>
+          <div class="metric-pill"><span data-i18n="metricP95">P95</span><strong class="mono" id="stat-p95">—</strong></div>
+          <div class="metric-pill"><span data-i18n="metricMax">最高</span><strong class="mono" id="stat-max">—</strong></div>
+          <div class="metric-pill"><span data-i18n="metricJitter">抖动 Jitter</span><strong class="mono" id="stat-jitter">—</strong></div>
+          <div class="metric-pill"><span data-i18n="metricLoss">丢包 / 超时</span><strong class="mono" id="stat-loss">—</strong></div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="stability-chart" width="960" height="240"></canvas>
+        </div>
+      </section>
+
+      <!-- Module 3: Other Diagnostics Grid -->
+      <section class="two-col">
+        <!-- 3A: WebRTC & DNS Leak/Poisoning -->
+        <article class="panel" id="panel-leaks">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="leakTitle">3. WebRTC 与 DNS 泄露/污染检测</h2>
+              <p class="panel-desc" data-i18n="leakDesc">探测浏览器 WebRTC ICE 候选地址是否暴露真实公网/内网 IP，并对比海外 DoH 与国内 DoH 解析差异。</p>
+            </div>
+            <button id="btn-check-leaks" class="btn btn-secondary" type="button" data-i18n="testLeaks">检测泄露</button>
+          </div>
+
+          <h3 class="subhead" data-i18n="webrtcHeading">WebRTC ICE 候选地址</h3>
+          <div id="webrtc-results" class="stack-list">
+            <div class="muted" data-i18n="clickToStart">点击上方按钮开始检测…</div>
+          </div>
+
+          <h3 class="subhead" data-i18n="dnsHeading">DoH 解析比对（污染检测）</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colDomain">域名</th>
+                  <th>Cloudflare DoH</th>
+                  <th>Google DoH</th>
+                  <th>AliDNS DoH</th>
+                  <th data-i18n="colStatus">状态</th>
+                </tr>
+              </thead>
+              <tbody id="dns-compare-body">
+                <tr><td colspan="5" class="muted" data-i18n="clickToStart">点击上方按钮开始检测…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- 3B: AI/Streaming Reachability & Speed -->
+        <article class="panel" id="panel-unlock-speed">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="unlockSpeedTitle">4. AI / 流媒体连通性与轻量测速</h2>
+              <p class="panel-desc" data-i18n="unlockSpeedDesc">浏览器端真实连通与延迟探测，并测量 Cloudflare 边缘下载吞吐与 TTFB。</p>
+            </div>
+            <div class="panel-controls">
+              <button id="btn-check-unlock" class="btn btn-secondary" type="button" data-i18n="testReachability">连通检测</button>
+              <button id="btn-run-speed" class="btn btn-primary" type="button" data-i18n="testSpeed">边缘测速</button>
+            </div>
+          </div>
+
+          <div class="speed-box">
+            <div class="speed-stat">
+              <span data-i18n="speedDownload">下行吞吐</span>
+              <strong class="mono" id="speed-mbps">—</strong>
+            </div>
+            <div class="speed-stat">
+              <span data-i18n="speedTtfb">首包 TTFB</span>
+              <strong class="mono" id="speed-ttfb">—</strong>
+            </div>
+            <div class="speed-stat">
+              <span data-i18n="speedSize">测试样本</span>
+              <strong class="mono" id="speed-bytes">—</strong>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="speed-progress"></div></div>
+
+          <h3 class="subhead" data-i18n="serviceProbeHeading">常用服务与 AI 端点可达性（浏览器实测）</h3>
+          <div class="service-grid" id="service-grid"></div>
+          <p class="footnote" data-i18n="corsNote">说明：受浏览器同源策略（CORS）限制，纯静态前端只能测量服务可达性、握手耗时与出口 IP 地区兼容度，无法读取第三方页面登录态或账号锁区提示。</p>
+        </article>
+      </section>
+
+      <!-- Module 4: Local Snapshot History for Comparing Nodes -->
+      <section class="panel" id="panel-history">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="historyTitle">5. 节点对比记录（本地保存）</h2>
+            <p class="panel-desc" data-i18n="historyDesc">每次检测自动保留在浏览器本地，方便你切换不同代理节点后横向对比纯净度、延迟与下行速率。</p>
+          </div>
+          <div class="panel-controls">
+            <button id="btn-save-snapshot" class="btn btn-secondary" type="button" data-i18n="saveSnapshot">保存当前快照</button>
+            <button id="btn-clear-history" class="btn btn-ghost" type="button" data-i18n="clearHistory">清空记录</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="colTime">时间</th>
+                <th data-i18n="colIp">出口 IP</th>
+                <th data-i18n="colLocation">地区 / CF 节点</th>
+                <th data-i18n="colPurityScore">纯净度</th>
+                <th data-i18n="colLatencyJitter">均延迟 / 抖动 / 丢包</th>
+                <th data-i18n="colSpeed">下行速率</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="6" class="muted" data-i18n="noHistory">暂无快照记录。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span data-i18n="footerNote">NetPulse · 纯静态零后端架构 · 所有检测均在你的浏览器本地实时发起</span>
+      <span class="mono" id="toast-status"></span>
+    </footer>
+  </div>
+
+  <script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>
