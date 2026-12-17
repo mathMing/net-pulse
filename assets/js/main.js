@@ -318,7 +318,7 @@ function renderLeaks() {
         rows.push(`<div class="stack-item"><span class="mono">Public: ${esc(w.publicIps.join(', '))}</span><span class="badge ${cls}">${msg}</span></div>`);
       }
       if (w.localIps.length) {
-        rows.push(`<div class="stack-item"><span class="mono">Local LAN: ${esc(w.localIps.join(', '))}</span><span class="badge badge-warn">RFC1918 Exposed</span></div>`);
+        rows.push(`<div class="stack-item"><span class="mono">Local / Virtual: ${esc(w.localIps.join(', '))}</span><span class="badge badge-warn">LAN / TUN / Fake-IP</span></div>`);
       }
       if (w.mdnsHosts.length) {
         rows.push(`<div class="stack-item"><span class="mono">mDNS: ${esc(w.mdnsHosts.join(', '))}</span><span class="badge badge-ok">Obfuscated (.local)</span></div>`);
@@ -447,24 +447,33 @@ async function startStabilityProbe() {
   document.getElementById('btn-toggle-stability').textContent = t('stopStability');
   setToast('Running stability probe...');
 
-  const loop = async () => {
-    if (!state.stabilityRunning) return;
-    const sample = await probeOnce(target, 4000);
-    if (!state.stabilityRunning) return;
-    state.stabilitySamples.push(sample);
-    state.stabilityStats = computeStabilityStats(state.stabilitySamples);
-    renderStability(state.stabilityStats);
+  return new Promise((resolve) => {
+    const loop = async () => {
+      if (!state.stabilityRunning) {
+        resolve();
+        return;
+      }
+      const sample = await probeOnce(target, 4000);
+      if (!state.stabilityRunning) {
+        resolve();
+        return;
+      }
+      state.stabilitySamples.push(sample);
+      state.stabilityStats = computeStabilityStats(state.stabilitySamples);
+      renderStability(state.stabilityStats);
 
-    if (maxCount > 0 && state.stabilitySamples.length >= maxCount) {
-      state.stabilityRunning = false;
-      document.getElementById('btn-toggle-stability').textContent = t('startStability');
-      setToast(`Stability done (${state.stabilitySamples.length} probes)`);
-      return;
-    }
-    state.stabilityTimer = setTimeout(loop, intervalMs);
-  };
+      if (maxCount > 0 && state.stabilitySamples.length >= maxCount) {
+        state.stabilityRunning = false;
+        document.getElementById('btn-toggle-stability').textContent = t('startStability');
+        setToast(`Stability done (${state.stabilitySamples.length} probes)`);
+        resolve();
+        return;
+      }
+      state.stabilityTimer = setTimeout(loop, intervalMs);
+    };
 
-  await loop();
+    loop();
+  });
 }
 
 async function handleLeakCheck() {
@@ -529,14 +538,8 @@ async function handleRunAll() {
     document.getElementById('select-count').value = '20';
     if (!state.stabilityRunning) {
       await startStabilityProbe();
-      // Wait for the 20 probes or let user see live updates
-      const pollDone = setInterval(() => {
-        if (!state.stabilityRunning) {
-          clearInterval(pollDone);
-          saveHistoryEntry();
-        }
-      }, 600);
     }
+    saveHistoryEntry();
   } finally {
     btn.disabled = false;
   }

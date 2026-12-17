@@ -1,4 +1,5 @@
 const CORS_TARGETS = new Set([
+  'https://speed.cloudflare.com/cdn-cgi/trace',
   'https://dns.google/resolve?name=example.com&type=A',
   'https://api.github.com',
   'https://dns.alidns.com/resolve?name=example.com&type=A'

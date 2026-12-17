@@ -2,7 +2,7 @@ const UNSUPPORTED_AI_REGIONS = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR'
 
 async function probeServiceEndpoint(service) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
+  const timer = setTimeout(() => controller.abort(), 6500);
   const t0 = performance.now();
   try {
     await fetch(`${service.url}${service.url.includes('?') ? '&' : '?'}_np=${Date.now()}`, {
@@ -27,12 +27,12 @@ async function probeServiceEndpoint(service) {
 
 export async function runServiceReachability(exitCountryCode = '') {
   const services = [
-    { id: 'gemini', name: 'Google Gemini', url: 'https://gemini.google.com/favicon.ico', aiRestricted: true },
-    { id: 'chatgpt', name: 'ChatGPT (OpenAI)', url: 'https://chatgpt.com/favicon.ico', aiRestricted: true },
-    { id: 'claude', name: 'Claude (Anthropic)', url: 'https://claude.ai/favicon.ico', aiRestricted: true },
+    { id: 'gemini', name: 'Google Gemini', url: 'https://gemini.google.com/', aiRestricted: true },
+    { id: 'chatgpt', name: 'ChatGPT (OpenAI)', url: 'https://chatgpt.com/', aiRestricted: true },
+    { id: 'claude', name: 'Claude (Anthropic)', url: 'https://claude.ai/', aiRestricted: true },
     { id: 'youtube', name: 'YouTube', url: 'https://www.youtube.com/favicon.ico', aiRestricted: false },
-    { id: 'netflix', name: 'Netflix', url: 'https://www.netflix.com/favicon.ico', aiRestricted: false },
-    { id: 'github', name: 'GitHub', url: 'https://github.com/favicon.ico', aiRestricted: false }
+    { id: 'netflix', name: 'Netflix', url: 'https://www.netflix.com/', aiRestricted: false },
+    { id: 'github', name: 'GitHub', url: 'https://api.github.com', aiRestricted: false }
   ];
 
   const cc = (exitCountryCode || '').toUpperCase();
